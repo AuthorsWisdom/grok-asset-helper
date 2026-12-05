@@ -1,0 +1,13 @@
+{
+  "name": "Mill Cellar",
+  "width": 6,
+  "height": 5,
+  "rows": [
+    "######",
+    "#D..C#",
+    "#....#",
+    "#.*S~#",
+    "######"
+  ],
+  "notes": "A chest sits across from the stairs, and the water is only a puddle."
+}

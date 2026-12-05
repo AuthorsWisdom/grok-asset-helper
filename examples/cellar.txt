@@ -1,0 +1,16 @@
+Mill Cellar 6x5
+# wall
+. floor
+D door
+C chest
+S stairs
+~ water
+* marker
+
+######
+#D..C#
+#....#
+#.*S~#
+######
+
+A chest sits across from the stairs, and the water is only a puddle.
