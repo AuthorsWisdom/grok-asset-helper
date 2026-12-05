@@ -1,0 +1,19 @@
+{
+  "title": "The Dry Well",
+  "speaker": "Mara",
+  "nodes": [
+    {
+      "id": "start",
+      "text": "The well's been dry since the thaw. I hear water under the mill, but I won't go down there.",
+      "choices": [
+        {"text": "Offer to look under the mill", "next": "mill"},
+        {"text": "Leave her to the buckets", "next": "END"}
+      ]
+    },
+    {
+      "id": "mill",
+      "text": "There's a grate in the wheel pit. If you bring me a coin from the dark, I'll know you went.",
+      "choices": []
+    }
+  ]
+}

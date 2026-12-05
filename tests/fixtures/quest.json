@@ -1,0 +1,18 @@
+{
+  "title": "The Dry Well",
+  "giver": "Mara",
+  "summary": "The water under the village is gone.",
+  "stages": [
+    {
+      "id": "find_the_grate",
+      "objective": "Find the grate in the old mill.",
+      "journal": "Mara hears water under the mill."
+    },
+    {
+      "id": "bring_the_coin",
+      "objective": "Bring Mara a coin from the dark.",
+      "journal": "A coin from below the grate will do as proof."
+    }
+  ],
+  "rewards": ["a spare lantern"]
+}
