@@ -5,12 +5,13 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "grok-asset-helper"
 version = "0.1.0"
-description = "Generate placeholder game dialogue and level layouts with the xAI Grok API."
+description = "Generate placeholder game dialogue, levels, and sprites with the xAI Grok API."
+dependencies = ["Pillow>=10"]
 readme = "README.md"
 license = { file = "LICENSE" }
 requires-python = ">=3.10"
 authors = [{ name = "Christopher Espinoza" }]
-keywords = ["gamedev", "grok", "xai", "dialogue", "ink", "yarn-spinner", "tiled"]
+keywords = ["gamedev", "grok", "xai", "dialogue", "ink", "yarn-spinner", "tiled", "pixel-art", "gameboy"]
 classifiers = [
     "Development Status :: 3 - Alpha",
     "Environment :: Console",

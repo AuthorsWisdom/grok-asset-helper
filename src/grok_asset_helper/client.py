@@ -10,6 +10,7 @@ https://docs.x.ai/developers/model-capabilities/text/structured-outputs
 
 from __future__ import annotations
 
+import base64
 import json
 import os
 import urllib.error
@@ -21,7 +22,12 @@ from grok_asset_helper.errors import APIError, OutputError, UserError
 
 DEFAULT_BASE_URL = "https://api.x.ai/v1"
 DEFAULT_TEXT_MODEL = "grok-4.7"
+DEFAULT_IMAGE_MODEL = "grok-imagine-image-2.0"
 EFFORTS = ("low", "medium", "high", "xhigh")
+IMAGE_QUALITIES = ("low", "medium", "auto")
+IMAGE_RESOLUTIONS = ("1k", "2k")
+# cost_in_usd_ticks is 1e-10 USD, the same scale billing uses for unit prices.
+USD_TICKS = 10_000_000_000
 
 
 @dataclass(frozen=True)
@@ -40,6 +46,20 @@ class Completion:
         if self.output_tokens is not None:
             parts.append(f"{self.output_tokens} output tokens")
         return ", ".join(parts)
+
+
+@dataclass(frozen=True)
+class ImageResult:
+    """Raw bytes from /v1/images/generations, before pixel post-processing."""
+
+    data: bytes
+    model: str
+    cost_usd: float | None
+
+    def usage_line(self) -> str:
+        if self.cost_usd is None:
+            return f"{self.model}: image ready"
+        return f"{self.model}: reported cost ${self.cost_usd:.4f}"
 
 
 class Response:
@@ -165,6 +185,55 @@ class XAIClient:
             output_tokens=output_tokens,
         )
 
+    def generate_image(
+        self,
+        *,
+        prompt: str,
+        model: str = DEFAULT_IMAGE_MODEL,
+        aspect_ratio: str = "1:1",
+        resolution: str = "1k",
+        quality: str = "low",
+    ) -> ImageResult:
+        """Generate one image. Placeholder sprites pin low quality and 1k.
+
+        The image guide prices quality by what is served. Sending low and 1k
+        keeps a placeholder on the cheap rate instead of leaving quality on
+        auto. response_format is b64_json because the returned URLs are temporary.
+        """
+
+        if quality not in IMAGE_QUALITIES:
+            raise UserError(f"image quality must be one of {', '.join(IMAGE_QUALITIES)}.")
+        if resolution not in IMAGE_RESOLUTIONS:
+            raise UserError(f"image resolution must be one of {', '.join(IMAGE_RESOLUTIONS)}.")
+        payload = {
+            "model": model,
+            "prompt": prompt,
+            "n": 1,
+            "aspect_ratio": aspect_ratio,
+            "resolution": resolution,
+            "quality": quality,
+            "response_format": "b64_json",
+        }
+        body = self._post("/images/generations", payload)
+        images = body.get("data")
+        if not isinstance(images, list) or not images or not isinstance(images[0], dict):
+            raise OutputError("The image API did not return an image.")
+        encoded = images[0].get("b64_json")
+        if not isinstance(encoded, str) or not encoded.strip():
+            raise OutputError(
+                "The image API did not return base64 image data. "
+                "This tool asks for response_format b64_json."
+            )
+        try:
+            raw = base64.b64decode(encoded, validate=True)
+        except (ValueError, TypeError) as exc:
+            raise OutputError("The image API returned invalid base64.") from exc
+        if not raw:
+            raise OutputError("The image API returned an empty image.")
+        reported_model = body.get("model")
+        used_model = reported_model if isinstance(reported_model, str) and reported_model else model
+        return ImageResult(data=raw, model=used_model, cost_usd=_image_cost(body))
+
     def _post(self, path: str, payload: dict) -> dict:
         raw = json.dumps(payload).encode("utf-8")
         headers = {
@@ -237,6 +306,16 @@ def _token_counts(payload: dict) -> tuple[int | None, int | None]:
         _as_int(usage.get("input_tokens", usage.get("prompt_tokens"))),
         _as_int(usage.get("output_tokens", usage.get("completion_tokens"))),
     )
+
+
+def _image_cost(payload: dict) -> float | None:
+    usage = payload.get("usage")
+    if not isinstance(usage, dict):
+        return None
+    ticks = usage.get("cost_in_usd_ticks")
+    if type(ticks) is not int:
+        return None
+    return ticks / USD_TICKS
 
 
 def _as_int(value: object) -> int | None:
